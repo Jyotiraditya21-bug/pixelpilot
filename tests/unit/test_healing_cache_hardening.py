@@ -191,3 +191,26 @@ async def test_cache_hit_on_changed_bounding_box_region(tmp_path: Path) -> None:
     # Must resolve successfully as a cache hit despite moved bbox
     assert cached_result == locator
     assert cache.get("shop.test", action.intent) is not None
+
+
+def test_healing_cache_closes_sqlite_connections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    db_path = tmp_path / "healing.db"
+    opened: list[sqlite3.Connection] = []
+    real_connect = sqlite3.connect
+
+    def tracking_connect(*args, **kwargs):
+        conn = real_connect(*args, **kwargs)
+        opened.append(conn)
+        return conn
+
+    monkeypatch.setattr(sqlite3, "connect", tracking_connect)
+
+    cache = HealingCache(db_path)
+    cache.put("example.com", "submit", "button.submit", _dummy_fingerprint())
+    cache.get("example.com", "submit")
+    cache.delete("example.com", "submit")
+
+    assert len(opened) == 4
+    for conn in opened:
+        with pytest.raises(sqlite3.ProgrammingError):
+            conn.execute("SELECT 1")
