@@ -193,7 +193,9 @@ async def test_cache_hit_on_changed_bounding_box_region(tmp_path: Path) -> None:
     assert cache.get("shop.test", action.intent) is not None
 
 
-def test_healing_cache_closes_sqlite_connections(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_healing_cache_closes_sqlite_connections(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     db_path = tmp_path / "healing.db"
     opened: list[sqlite3.Connection] = []
     real_connect = sqlite3.connect
