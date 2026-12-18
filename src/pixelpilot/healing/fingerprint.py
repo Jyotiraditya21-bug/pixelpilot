@@ -36,6 +36,8 @@ def fingerprint_element(
     viewport_width: int,
     viewport_height: int,
 ) -> Fingerprint:
+    if viewport_width <= 0 or viewport_height <= 0:
+        raise ValueError("viewport dimensions must be positive")
     image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     x_scale = image.width / viewport_width
     y_scale = image.height / viewport_height
