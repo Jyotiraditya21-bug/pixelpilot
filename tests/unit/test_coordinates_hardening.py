@@ -121,3 +121,25 @@ def test_resize_for_vlm_edge_cases() -> None:
     resized_box = BBox(x=128.0, y=72.0, width=256.0, height=144.0)
     orig_box = transform.to_source(resized_box)
     assert orig_box == BBox(x=384.0, y=216.0, width=768.0, height=432.0)
+
+
+@pytest.mark.parametrize("bad_max_side", [0, -1, -1280, False, True])
+def test_resize_for_vlm_rejects_invalid_max_side(bad_max_side) -> None:
+    small_bytes = _png_bytes(10, 10)
+    with pytest.raises(ValueError, match="max_side must be positive"):
+        resize_for_vlm(small_bytes, max_side=bad_max_side)
+
+
+@pytest.mark.parametrize(
+    "bad_box",
+    [
+        (float("nan"), 0.0, 100.0, 100.0),
+        (0.0, float("inf"), 100.0, 100.0),
+        (0.0, 0.0, float("-inf"), 100.0),
+        (0.0, 0.0, 100.0),
+        (0.0, 0.0, 100.0, 100.0, 50.0),
+    ],
+)
+def test_box_2d_to_viewport_rejects_non_finite_or_wrong_length(bad_box) -> None:
+    with pytest.raises(ValueError):
+        box_2d_to_viewport(bad_box, 1000, 1000)
